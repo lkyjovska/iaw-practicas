@@ -165,16 +165,24 @@ Host wamp-shell
 
 Un script que reintenta si el túnel se cae, lanzado por una **tarea programada** al iniciar sesión.
 
-**PC** · `D:\Scripts\tunel-wamp.ps1`:
+**PC** · `D:\Scripts\tunel-wamp.ps1` (con un registro para saber qué pasa si falla):
 
 ```powershell
 while ($true) {
-    ssh -N -o BatchMode=yes wamp
+    "$(Get-Date -Format s) lanzando ssh" | Out-File -Append D:\Scripts\tunel.log
+    ssh -N -o BatchMode=yes wamp 2>&1 | Out-File -Append D:\Scripts\tunel.log
+    "$(Get-Date -Format s) ssh terminó (código $LASTEXITCODE)" | Out-File -Append D:\Scripts\tunel.log
     Start-Sleep -Seconds 15
 }
 ```
 
-`BatchMode=yes` evita que ssh se quede esperando una contraseña que nadie va a teclear.
+`BatchMode=yes` evita que ssh se quede esperando una contraseña que nadie va a teclear. Si la VM está apagada, ssh falla, el script espera 15 segundos y reintenta: **el túnel aparece solo unos segundos después de que la VM esté lista**.
+
+!!! tip "Leer el registro"
+    ```powershell
+    Get-Content D:\Scripts\tunel.log -Tail 15
+    ```
+    Los errores largos de ssh (*connection timed out*, *connection refused*) son normales mientras la VM arranca. Si la última línea es «lanzando ssh» sin «terminó», el túnel está conectado.
 
 ```mermaid
 flowchart LR
@@ -192,6 +200,17 @@ flowchart LR
     Register-ScheduledTask -TaskName "Tunel WAMP" -Action $accion -Trigger $disparo
     ```
 
+!!! warning "Que no se pare sola"
+    Por defecto, Windows **detiene las tareas programadas a las 72 horas** y puede pararlas al pasar a batería. Para un túnel permanente hay que quitar ese límite y hacer que se relance si falla (PowerShell como administrador):
+
+    ```powershell
+    $s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+    Set-ScheduledTask -TaskName "Tunel WAMP" -Settings $s
+    (Get-ScheduledTask -TaskName "Tunel WAMP").Settings | Select-Object ExecutionTimeLimit, RestartCount
+    ```
+
+    Debe salir `ExecutionTimeLimit` = `PT0S` (sin límite) y `RestartCount` = `999`.
+
 **Gestión:**
 
 ```powershell
@@ -201,7 +220,7 @@ Test-NetConnection -ComputerName 127.0.0.1 -Port 18080   # TcpTestSucceeded : Tr
 ```
 
 !!! success "Qué se consigue"
-    Con la VM encendida, `http://localhost:18080/tema2/` funciona desde cualquier red (casa o aula): el túnel va por la red interna entre el PC y la VM. Solo se ve **desde tu propio PC** (el puerto escucha en `localhost`), y la VM tiene que estar encendida.
+    Con la VM encendida, `http://localhost:18080/tema2/` funciona desde cualquier red (casa o aula): el túnel va por la red interna entre el PC y la VM. Solo se ve **desde tu propio PC** (el puerto escucha en `localhost`). La VM tiene que estar encendida: tras reiniciar el PC hay que **encenderla a mano** (no arranca sola) y el túnel se conecta en cuanto responde.
 
 ## Resumen de comandos
 

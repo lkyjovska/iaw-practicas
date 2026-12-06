@@ -16,7 +16,7 @@ flowchart LR
 
 ### 1. Crear `prueba.php` en `tema2`
 
-Con el Bloc de notas: **Guardar como** → `C:\wamp64\www\tema2\prueba.php` → tipo **Todos los archivos** → codificación **UTF-8**. Contenido:
+Contenido del archivo (guardado en **UTF-8**, dentro de `C:\wamp64\www\tema2`):
 
 ```php
 <?php echo "PHP está funcionando"; ?>
@@ -25,12 +25,26 @@ Con el Bloc de notas: **Guardar como** → `C:\wamp64\www\tema2\prueba.php` → 
 !!! question "¿Por qué `<?php ... ?>`?"
     Marca qué parte debe ejecutar PHP. Lo que queda fuera se envía tal cual. `echo` escribe texto en la respuesta que recibirá el navegador.
 
-??? tip "Alternativa por línea de comandos (sin marca BOM)"
-    Con `Set-Content -Encoding UTF8` PowerShell añade una marca invisible (BOM) al inicio, que en PHP se enviaría al navegador antes del contenido. Este comando guarda en UTF-8 limpio:
+Hay varias formas de crear el archivo; todas dan el mismo resultado:
+
+=== "Bloc de notas (el enunciado)"
+    **Archivo → Guardar como** → `C:\wamp64\www\tema2\prueba.php` → tipo **Todos los archivos** → codificación **UTF-8**.
+
+    !!! warning "Error típico"
+        Si dejas el tipo «Documentos de texto» se guarda como `prueba.php.txt` y Apache no lo ejecuta.
+
+=== "PowerShell por SSH"
+    Desde el PC, dentro de `ssh wamp` (ver [Extra](extra-ssh-tunel.md)):
 
     ```powershell
     [System.IO.File]::WriteAllText('C:\wamp64\www\tema2\prueba.php','<?php echo "PHP está funcionando"; ?>',(New-Object System.Text.UTF8Encoding $false))
+    type C:\wamp64\www\tema2\prueba.php
     ```
+
+    Con `Set-Content -Encoding UTF8` PowerShell añade una marca invisible (BOM) al inicio, que PHP enviaría al navegador antes del contenido. Este comando guarda en UTF-8 limpio.
+
+=== "VS Code con Remote - SSH"
+    Con la extensión *Remote - SSH* de Microsoft, VS Code abre la carpeta `C:\wamp64\www\tema2` **de la VM** desde el PC; lo que se guarda se escribe directamente en el servidor, con resaltado de sintaxis PHP y UTF-8 por defecto.
 
 ### 2. Comprobar la respuesta con curl (opcional)
 
